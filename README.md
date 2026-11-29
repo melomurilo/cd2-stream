@@ -29,7 +29,11 @@ src/facom_stream.py   implementação própria do STREAM (learn_one / predict_on
 notebooks/            pipeline completo, executável do início ao fim
 resultados/           tabelas e gráficos gerados pelo notebook
 docs/                 slides e relatório (PDF)
+docs/enunciado/       roteiro oficial do projeto (PDF do professor)
+CLAUDE.md             guia do time: regras, checklist completo e pendências
 ```
+
+> **Time:** antes de pegar qualquer tarefa, leia o [`CLAUDE.md`](CLAUDE.md).
 
 ## Bases de dados
 

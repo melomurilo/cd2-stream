@@ -8,9 +8,8 @@ __pycache__/
 # Dados baixados (sklearn/river baixam sob demanda; não versionar bases grandes)
 data/
 
-# Notas locais do assistente (nunca vão para a entrega)
+# Notas locais (o CLAUDE.md do time é versionado)
 AGENTS.md
-CLAUDE.md
 
 # Sistema
 .DS_Store
