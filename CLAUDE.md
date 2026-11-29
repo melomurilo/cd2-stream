@@ -26,7 +26,7 @@ Este arquivo é o guia do time (e do assistente). **Quem for pegar qualquer part
 
 ## Regras que não podem ser quebradas
 
-1. **Implementação própria em Python/numpy** em `src/facom_stream.py`, com `learn_one(x)` e `predict_one(x)` (aprendizado incremental). **É proibido chamar o River (ou qualquer implementação pronta do STREAM) dentro desse código.** O River só aparece no notebook, para comparação.
+1. **Implementação própria em Python/numpy** em `src/stream_kmeans.py`, com `learn_one(x)` e `predict_one(x)` (aprendizado incremental). **É proibido chamar o River (ou qualquer implementação pronta do STREAM) dentro desse código.** O River só aparece no notebook, para comparação.
 2. **Nada de resultado inventado.** Todo número, tabela e gráfico do relatório e dos slides sai do notebook e tem que ser reproduzível.
 3. **Normalização incremental:** estatísticas atualizadas só com os objetos já vistos, sem usar dados futuros.
 4. **Trabalhos iguais = zero** para os dois grupos. Nada de copiar de outra equipe (há outras equipes com o Tema 2).
@@ -37,7 +37,9 @@ Este arquivo é o guia do time (e do assistente). **Quem for pegar qualquer part
 ## Estrutura do repositório
 
 ```text
-src/facom_stream.py   implementação própria do STREAM (learn_one / predict_one)
+src/stream_kmeans.py  implementação própria do STREAM (learn_one / predict_one), só numpy
+src/facom_stream.py   construção do stream: base, limpeza, ordem, normalização incremental, impressão digital
+src/avaliacao.py      protocolo de avaliação (métricas por janela, memória, objetos/s)
 notebooks/            pipeline completo da parte prática, executável do início ao fim
 resultados/           tabelas e gráficos gerados pelo notebook
 docs/enunciado/       roteiro oficial do professor (PDF)
@@ -53,12 +55,12 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 ### 1. Organização
 - [ ] Todos os 4 integrantes com acesso de escrita ao repositório
 - [ ] Divisão de tarefas combinada (cada um explica no vídeo uma parte técnica)
-- [ ] Ambiente criado (`python -m venv .venv` + `pip install -r requirements.txt`) e `import river` funcionando
+- [x] Ambiente criado (`python -m venv .venv` + `pip install -r requirements.txt`) e `import river` funcionando
 
 ### 2. Dados e pré-processamento ("Dados e Pré-processamento")
-- [ ] Escolher **uma base real** (ao menos uma): Forest Covertype (`sklearn.datasets.fetch_covtype`), KDD Cup 99 10% (`fetch_kddcup99`, atenção à redundância), Elec2 (`river.datasets.Elec2`, drift real), Insects (`river.datasets.Insects`, vários tipos de drift) ou Gas Sensor Array Drift (UCI)
-- [ ] Escolher/gerar **uma base sintética**
-- [ ] Verificar valores faltantes e fazer a limpeza
+- [x] Escolher **uma base real** (escolhida: Covertype) (ao menos uma): Forest Covertype (`sklearn.datasets.fetch_covtype`), KDD Cup 99 10% (`fetch_kddcup99`, atenção à redundância), Elec2 (`river.datasets.Elec2`, drift real), Insects (`river.datasets.Insects`, vários tipos de drift) ou Gas Sensor Array Drift (UCI)
+- [x] Escolher/gerar **uma base sintética** (`make_blobs`, com opção de drift)
+- [x] Verificar valores faltantes e fazer a limpeza (Covertype: 0 faltantes, 0 duplicatas, 0 atributos constantes; falta mostrar no notebook)
 - [ ] **Justificar a ordem de chegada** dos objetos no stream
 - [ ] Normalização **incremental** (só objetos vistos) **e** comparação com o `StandardScaler` ajustado na base inteira
 
@@ -68,8 +70,8 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 - [ ] Escolher a métrica de distância (Euclidiana, Manhattan ou Cosseno) **com justificativa**
 
 ### 4. Implementação e validação — Experimento 1 ("Implementação e Validação")
-- [ ] `src/facom_stream.py` completo: buffer do bloco → k-means no bloco → k centros com pesos → reagrupamento ponderado → centros finais
-- [ ] `learn_one(x)` e `predict_one(x)` funcionando
+- [x] `src/stream_kmeans.py` completo: buffer do bloco → k-means no bloco → k centros com pesos → reagrupamento ponderado → centros finais
+- [x] `learn_one(x)` e `predict_one(x)` funcionando
 - [ ] Rodar **a nossa versão e a do River no mesmo stream**
 - [ ] Mostrar que o **ARI das duas fica dentro de uma tolerância** e **explicar as diferenças**
 
@@ -133,6 +135,8 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 - **Inicialização do k-means de cada bloco:** k-means++ com algumas tentativas (`n_init`), ficando com a de menor SSE.
 
 ## Pendências e decisões em aberto
+
+- **Referência do River é diferente do STREAM clássico:** o `STREAMKMeans` do River (v0.27) usa um k-means *incremental* (com `halflife` e centros iniciais sorteados de uma gaussiana) e alimenta os centros de cada bloco **sem peso**. No teste com os 60 mil primeiros objetos da Covertype, o ARI do River ficou ≈ 0 (praticamente um grupo só), enquanto o nosso ficou entre −0,03 e 0,15, perto do k-means batch. Investigar os parâmetros do River (`halflife`, `sigma`, `mu`) e explicar a diferença no Experimento 1.
 
 - **"Impressão digital do stream" (README):** o roteiro não explica. Nossa interpretação: um hash (SHA-256) da sequência de objetos na ordem de chegada, que prova qual stream foi usado e permite reproduzir. Se o professor esclarecer outra coisa, ajustar.
 - **Dados no repositório:** o roteiro pede "código e dados". Bases grandes são baixadas pelo sklearn/River no notebook; `data/` está no `.gitignore`. Se for preciso versionar uma amostra ou a base sintética, salvar em um caminho pequeno e documentar no README.
