@@ -8,10 +8,10 @@ Projeto final de **FACOM32701 – Ciência de Dados II** (UFU, 2º semestre de 2
 
 | Nome | Matrícula |
 | --- | --- |
-| _preencher_ | _preencher_ |
-| _preencher_ | _preencher_ |
-| _preencher_ | _preencher_ |
-| _preencher_ | _preencher_ |
+| Leonardo Rodrigues de Oliveira Saraiva | 12321BSI284 |
+| Matheus Nascimento Leite | 12321BSI290 |
+| Murilo de Melo Barbosa Santos | 12321BSI245 |
+| Vitor Costa Andrade | 12321BSI255 |
 
 ## Tema
 
