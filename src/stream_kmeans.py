@@ -110,12 +110,15 @@ class StreamKMeans:
         Padrão: ``chunk_size`` (como no artigo: quando os centros guardados
         enchem um "bloco", eles mesmos são resumidos).
     n_init : tentativas de k-means++ por bloco (fica a de menor SSE).
+    ponderado : se False, ignora os pesos ao reagrupar os centros (cada centro
+        conta como 1 objeto). Serve só como controle no Experimento 1, para
+        mostrar o efeito dos pesos; o STREAM de verdade usa ponderado=True.
     seed : semente do gerador aleatório, para reprodutibilidade.
     """
 
     def __init__(self, n_clusters: int = 7, chunk_size: int = 1000,
                  max_centers: int | None = None, n_init: int = 3,
-                 max_iter: int = 100, seed: int = 42) -> None:
+                 max_iter: int = 100, ponderado: bool = True, seed: int = 42) -> None:
         if chunk_size <= n_clusters:
             raise ValueError("chunk_size precisa ser maior que n_clusters, senão não há compressão")
         self.n_clusters = n_clusters
@@ -123,6 +126,7 @@ class StreamKMeans:
         self.max_centers = max(max_centers or chunk_size, 2 * n_clusters)
         self.n_init = n_init
         self.max_iter = max_iter
+        self.ponderado = ponderado
         self.seed = seed
         self.rng = np.random.default_rng(seed)
 
@@ -174,10 +178,14 @@ class StreamKMeans:
 
     def _reduce(self) -> None:
         """Resumo do resumo: reagrupa os centros guardados em k centros ponderados."""
-        C, W, _ = weighted_kmeans(self._centers, self._weights, self.n_clusters, self.rng,
+        C, W, _ = weighted_kmeans(self._centers, self._pesos_para_agrupar(self._weights),
+                                  self.n_clusters, self.rng,
                                   n_init=self.n_init, max_iter=self.max_iter)
         self._centers, self._weights = C, W
         self.n_reductions_ += 1
+
+    def _pesos_para_agrupar(self, w: np.ndarray) -> np.ndarray:
+        return w if self.ponderado else np.ones_like(w)
 
     # --------------------------------------------------------------- offline
     @property
@@ -187,7 +195,7 @@ class StreamKMeans:
             if self._buffer is None:
                 raise RuntimeError("nenhum objeto foi visto ainda")
             X = np.vstack([self._centers, self._buffer[: self._n_buf]])
-            W = np.concatenate([self._weights, np.ones(self._n_buf)])
+            W = self._pesos_para_agrupar(np.concatenate([self._weights, np.ones(self._n_buf)]))
             C, _, _ = weighted_kmeans(X, W, self.n_clusters, self.rng,
                                       n_init=self.n_init, max_iter=self.max_iter)
             self._final = C

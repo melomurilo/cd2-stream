@@ -53,7 +53,7 @@ requirements.txt      dependências
 Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro que exige o item.
 
 ### 1. Organização
-- [ ] Todos os 4 integrantes com acesso de escrita ao repositório
+- [ ] Todos os 4 integrantes com acesso de escrita ao repositório (convites enviados em 29/11: matheusnleite, vitorandracosta, leo-saraiva11; cada um precisa aceitar)
 - [ ] Divisão de tarefas combinada (cada um explica no vídeo uma parte técnica)
 - [x] Ambiente criado (`python -m venv .venv` + `pip install -r requirements.txt`) e `import river` funcionando
 
@@ -61,28 +61,28 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 - [x] Escolher **uma base real** (escolhida: Covertype) (ao menos uma): Forest Covertype (`sklearn.datasets.fetch_covtype`), KDD Cup 99 10% (`fetch_kddcup99`, atenção à redundância), Elec2 (`river.datasets.Elec2`, drift real), Insects (`river.datasets.Insects`, vários tipos de drift) ou Gas Sensor Array Drift (UCI)
 - [x] Escolher/gerar **uma base sintética** (`make_blobs`, com opção de drift)
 - [x] Verificar valores faltantes e fazer a limpeza (Covertype: 0 faltantes, 0 duplicatas, 0 atributos constantes; falta mostrar no notebook)
-- [ ] **Justificar a ordem de chegada** dos objetos no stream
-- [ ] Normalização **incremental** (só objetos vistos) **e** comparação com o `StandardScaler` ajustado na base inteira
+- [x] **Justificar a ordem de chegada** dos objetos no stream (ordem original: notebook seção 1.2)
+- [x] Normalização **incremental** (só objetos vistos) **e** comparação com o `StandardScaler` ajustado na base inteira (notebook seção 2)
 
 ### 3. Análise exploratória e baseline batch ("Análise Exploratória e Baseline Batch")
-- [ ] Estatísticas descritivas e gráficos de dispersão
-- [ ] Rodar o **k-means em cada janela** e registrar **silhueta, ARI, SSE e tempo** (é a referência)
-- [ ] Escolher a métrica de distância (Euclidiana, Manhattan ou Cosseno) **com justificativa**
+- [x] Estatísticas descritivas e gráficos de dispersão (notebook seção 3)
+- [x] Rodar o **k-means em cada janela** e registrar **silhueta, ARI, SSE e tempo** (é a referência) (dentro de `executar_comparacao`, a cada janela de 10 mil)
+- [x] Escolher a métrica de distância (Euclidiana, Manhattan ou Cosseno) **com justificativa** (Euclidiana; notebook seção 3)
 
 ### 4. Implementação e validação — Experimento 1 ("Implementação e Validação")
 - [x] `src/stream_kmeans.py` completo: buffer do bloco → k-means no bloco → k centros com pesos → reagrupamento ponderado → centros finais
 - [x] `learn_one(x)` e `predict_one(x)` funcionando
-- [ ] Rodar **a nossa versão e a do River no mesmo stream**
-- [ ] Mostrar que o **ARI das duas fica dentro de uma tolerância** e **explicar as diferenças**
+- [x] Rodar **a nossa versão e a do River no mesmo stream** (notebook seção 4)
+- [~] Mostrar que o **ARI das duas fica dentro de uma tolerância** e **explicar as diferenças** (diferenças explicadas no notebook; o ARI entre River e nosso ficou 0,07 na Covertype e 0,78 na sintética, então a tolerância estreita NÃO foi atingida; ver pendências)
 
 ### 5. Sensibilidade — Experimento 2 ("Sensibilidade")
-- [ ] Variar o parâmetro principal: **tamanho do bloco**
-- [ ] Para cada valor, medir **qualidade, memória e tempo**
+- [x] Variar o parâmetro principal: **tamanho do bloco** (m de 100 a 10.000; notebook seção 5)
+- [x] Para cada valor, medir **qualidade, memória e tempo**
 
 ### 6. Protocolo de avaliação (comum a todos os temas)
-- [ ] Qualidade externa: **ARI e pureza por janela**
-- [ ] Qualidade interna: **silhueta por janela** e **SSE_stream / SSE_k-means-batch** na mesma janela
-- [ ] Recursos: **nº de centros/micro-clusters**, **pico de memória (`tracemalloc`)** e **objetos processados por segundo**
+- [x] Qualidade externa: **ARI e pureza por janela**
+- [x] Qualidade interna: **silhueta por janela** e **SSE_stream / SSE_k-means-batch** na mesma janela
+- [x] Recursos: **nº de centros/micro-clusters**, **pico de memória (`tracemalloc`)** e **objetos processados por segundo**
 
 ### 7. Slides — 12 slides, PDF ("Conteúdo dos slides")
 - [ ] Problema que o STREAM resolve e **por que o k-means batch não atende** ao cenário de streaming
@@ -107,7 +107,7 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 - [ ] Conclusões e limitações do algoritmo e dos dados
 
 ### 10. Repositório GitHub ("No repositório GitHub")
-- [ ] **Notebook** (ou `.py` modular) com todo o pipeline, **executável do início ao fim** (testar num ambiente limpo)
+- [x] **Notebook** (ou `.py` modular) com todo o pipeline, **executável do início ao fim** (testar num ambiente limpo) (rodado do início ao fim em 29/11: cerca de 3,5 min e 2 GB de RAM)
 - [ ] **Código e dados**, incluindo a implementação e o arquivo **`facom_stream.py`** utilizado
 - [ ] **README** com: nome e matrícula dos integrantes · código do grupo (Equipe 2) · **impressão digital do stream** · link do vídeo · roteiro de como reproduzir os resultados
 
@@ -136,7 +136,8 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 
 ## Pendências e decisões em aberto
 
-- **Referência do River é diferente do STREAM clássico:** o `STREAMKMeans` do River (v0.27) usa um k-means *incremental* (com `halflife` e centros iniciais sorteados de uma gaussiana) e alimenta os centros de cada bloco **sem peso**. No teste com os 60 mil primeiros objetos da Covertype, o ARI do River ficou ≈ 0 (praticamente um grupo só), enquanto o nosso ficou entre −0,03 e 0,15, perto do k-means batch. Investigar os parâmetros do River (`halflife`, `sigma`, `mu`) e explicar a diferença no Experimento 1.
+- **Referência do River é diferente do STREAM clássico:** o `STREAMKMeans` do River (v0.27) usa um k-means *incremental* (com `halflife` e centros iniciais sorteados de uma gaussiana) e alimenta os centros de cada bloco **sem peso**. No teste com os 60 mil primeiros objetos da Covertype, o ARI do River ficou ≈ 0 (praticamente um grupo só), enquanto o nosso ficou entre −0,03 e 0,15, perto do k-means batch. Diferença já explicada no notebook (seção 4). Opcional se der tempo: testar parâmetros do River (`halflife`, `sigma`, `mu`) para ver se a concordância melhora, e decidir com o time como apresentar a "tolerância" (o roteiro não define um valor).
+- **Relatório e slides:** os números finais estão em `resultados/` (CSV e PNG) e nas células "Leitura" e "Conclusões" do notebook.
 
 - **"Impressão digital do stream" (README):** o roteiro não explica. Nossa interpretação: um hash (SHA-256) da sequência de objetos na ordem de chegada, que prova qual stream foi usado e permite reproduzir. Se o professor esclarecer outra coisa, ajustar.
 - **Dados no repositório:** o roteiro pede "código e dados". Bases grandes são baixadas pelo sklearn/River no notebook; `data/` está no `.gitignore`. Se for preciso versionar uma amostra ou a base sintética, salvar em um caminho pequeno e documentar no README.

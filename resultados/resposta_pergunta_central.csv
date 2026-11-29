@@ -1,0 +1,10 @@
+,0
+perda de qualidade: razão SSE na base inteira,1.0115290625693407
+perda de qualidade: razão SSE média por janela,2.64025900624443
+memória: pico do k-means batch (MB),753.061575
+memória: pico do STREAM (MB),1.809723
+memória: quantas vezes menos,416.11980120714605
+tempo: k-means batch uma vez na base inteira (s),2.3703800549992593
+tempo: STREAM uma passada na base inteira (s),2.163991352001176
+números guardados pelo STREAM ao final,59005.0
+números da base inteira (n × d),31374648.0

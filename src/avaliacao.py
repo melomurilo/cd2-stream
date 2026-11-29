@@ -126,6 +126,71 @@ def avaliar_janela(modelo, Xw, yw, k, seed, num_janela, vistos, t_aprend, baseli
     return linha
 
 
+def executar_comparacao(modelos: dict, X: np.ndarray, y: np.ndarray, janela: int = 10_000,
+                        k: int = 7, seed: int = 42, referencia: str | None = None) -> pd.DataFrame:
+    """Passa o MESMO stream por vários modelos ao mesmo tempo e avalia todos por janela.
+
+    modelos: {nome: (modelo, formato)}, formato "numpy" ou "dict" (River).
+    X já deve estar normalizado (normalização incremental feita antes, uma vez só).
+    O k-means batch de cada janela é calculado uma vez e vale para todos.
+    referencia: nome de um modelo; para os demais, calcula também o ARI entre
+        a partição dele e a da referência na janela (concordância entre implementações).
+    Devolve uma tabela longa: uma linha por (modelo, janela).
+    """
+    nomes = list(modelos)
+    tempo = dict.fromkeys(nomes, 0.0)
+    linhas = []
+    inicio, num = 0, 0
+    for i in range(len(X)):
+        x = X[i]
+        xd = None
+        for nome, (modelo, formato) in modelos.items():
+            if formato == "dict":
+                xd = xd or dict(enumerate(x))
+                entrada = xd
+            else:
+                entrada = x
+            t0 = time.perf_counter()
+            modelo.learn_one(entrada)
+            tempo[nome] += time.perf_counter() - t0
+        if i + 1 - inicio == janela or i == len(X) - 1:
+            Xw, yw = X[inicio:i + 1], y[inicio:i + 1]
+            t0 = time.perf_counter()
+            km = KMeans(n_clusters=k, n_init=3, random_state=seed).fit(Xw)
+            t_batch = time.perf_counter() - t0
+            base = {"janela": num, "objetos_vistos": i + 1,
+                    "ari_batch": adjusted_rand_score(yw, km.labels_),
+                    "pureza_batch": pureza(yw, km.labels_),
+                    "silhueta_batch": _silhueta(Xw, km.labels_, seed),
+                    "sse_batch": float(km.inertia_), "tempo_batch_s": t_batch}
+            rotulos = {}
+            for nome, (modelo, _) in modelos.items():
+                C = centros_de(modelo, X.shape[1])
+                sse_s, rot = sse(Xw, C)
+                rotulos[nome] = rot
+                linhas.append({**base, "modelo": nome,
+                               "ari_stream": adjusted_rand_score(yw, rot),
+                               "pureza_stream": pureza(yw, rot),
+                               "silhueta_stream": _silhueta(Xw, rot, seed),
+                               "sse_stream": sse_s,
+                               "razao_sse": sse_s / km.inertia_,
+                               "grupos_usados": int(len(np.unique(rot))),
+                               "centros_guardados": n_centros_guardados(modelo),
+                               "objetos_por_s": len(Xw) / tempo[nome] if tempo[nome] > 0 else np.nan})
+            if referencia:
+                for linha in linhas[-len(nomes):]:
+                    linha["ari_vs_" + referencia] = adjusted_rand_score(rotulos[referencia], rotulos[linha["modelo"]])
+            tempo = dict.fromkeys(nomes, 0.0)
+            inicio, num = i + 1, num + 1
+    return pd.DataFrame(linhas)
+
+
+def sse_global(modelo, X: np.ndarray) -> float:
+    """SSE da base inteira com os centros finais do modelo (em blocos, para caber na memória)."""
+    C = centros_de(modelo, X.shape[1])
+    return float(sum(sse(X[i:i + 20_000], C)[0] for i in range(0, len(X), 20_000)))
+
+
 # ---------------------------------------------------------------------------
 # Memória
 # ---------------------------------------------------------------------------
