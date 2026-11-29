@@ -25,7 +25,9 @@ Projeto final de **FACOM32701 – Ciência de Dados II** (UFU, 2º semestre de 2
 ## Estrutura
 
 ```text
-src/facom_stream.py   implementação própria do STREAM (learn_one / predict_one)
+src/stream_kmeans.py  implementação própria do STREAM (learn_one / predict_one), só numpy
+src/facom_stream.py   construção do stream: base, limpeza, ordem de chegada, normalização incremental, impressão digital
+src/avaliacao.py      protocolo de avaliação: ARI, pureza, silhueta, SSE_stream/SSE_batch, memória, objetos/s
 notebooks/            pipeline completo, executável do início ao fim
 resultados/           tabelas e gráficos gerados pelo notebook
 docs/                 slides e relatório (PDF)
@@ -37,12 +39,12 @@ CLAUDE.md             guia do time: regras, checklist completo e pendências
 
 ## Bases de dados
 
-- **Real:** _definir_ (Covertype, KDD Cup 99 10%, Elec2, Insects ou Gas Sensor Drift)
-- **Sintética:** _definir_
+- **Real:** Forest Covertype (`sklearn.datasets.fetch_covtype`, 581.012 × 54, 7 classes), baixada automaticamente em `data/`
+- **Sintética:** grupos gaussianos (`make_blobs`), com opção de drift na segunda metade
 
 ## Impressão digital do stream
 
-_preencher_ (aguardando confirmação do que o professor espera neste item)
+SHA-256 dos objetos e rótulos na ordem de chegada (`Stream.impressao_digital` em `src/facom_stream.py`). Covertype, ordem original: `f2b3475f6456439c…` (valor completo gerado pelo notebook).
 
 ## Vídeo
 

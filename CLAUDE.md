@@ -120,10 +120,21 @@ Marque `[x]` ao concluir e faça commit. Entre parênteses, o trecho do roteiro 
 - [ ] Cada integrante sabe explicar qualquer parte (não só a sua)
 - [ ] Ensaiar "prever antes de rodar": o que acontece com SSE, memória e tempo se o bloco dobrar? E se houver um drift no meio do stream?
 
+## Decisões tomadas
+
+- **Base real: Forest Covertype** (`sklearn.datasets.fetch_covtype`, 581.012 × 54, 7 classes). Motivo: tem rótulos para ARI e pureza, é a base usada no artigo do StreamKM++ e é grande o bastante para a vantagem de memória aparecer. (Murilo, 29/11/2026)
+- **Base sintética:** `make_blobs` (grupos gaussianos com rótulo conhecido).
+- **`facom_stream.py` é código nosso** (não há arquivo do professor com esse nome). Ele monta o stream: carrega a base, limpa, define a ordem de chegada, faz a normalização incremental e calcula a impressão digital do stream. (Murilo, 29/11/2026)
+- **Organização do código:**
+  - `src/stream_kmeans.py`: o algoritmo STREAM (`learn_one` / `predict_one`), só numpy;
+  - `src/facom_stream.py`: construção do stream e pré-processamento;
+  - `src/avaliacao.py`: métricas por janela, memória (`tracemalloc`) e objetos por segundo;
+  - `notebooks/`: o pipeline que junta tudo.
+- **Inicialização do k-means de cada bloco:** k-means++ com algumas tentativas (`n_init`), ficando com a de menor SSE.
+
 ## Pendências e decisões em aberto
 
-- **"Impressão digital do stream" (README):** o roteiro não explica. Não inventar; confirmar com o professor. Até lá, o campo fica marcado como pendente.
-- **`facom_stream.py`:** não existe arquivo com esse nome no Moodle (verificado em 29/11/2026). Por enquanto é tratado como **o arquivo da nossa implementação** (`src/facom_stream.py`). Se o professor disponibilizar um arquivo próprio, usá-lo e atualizar aqui.
+- **"Impressão digital do stream" (README):** o roteiro não explica. Nossa interpretação: um hash (SHA-256) da sequência de objetos na ordem de chegada, que prova qual stream foi usado e permite reproduzir. Se o professor esclarecer outra coisa, ajustar.
 - **Dados no repositório:** o roteiro pede "código e dados". Bases grandes são baixadas pelo sklearn/River no notebook; `data/` está no `.gitignore`. Se for preciso versionar uma amostra ou a base sintética, salvar em um caminho pequeno e documentar no README.
 - **Visibilidade:** o repositório começou **privado**. Antes de entregar, torná-lo público ou convidar o professor. O PDF do enunciado e este `CLAUDE.md` estão no repositório para contexto do time; decidir antes da entrega se continuam.
 
