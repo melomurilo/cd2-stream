@@ -86,6 +86,9 @@
 % atalhos
 \newcommand{\sse}[1]{\mathrm{SSE}_{\mathrm{#1}}}
 
+% numeração das seções sem o capítulo (1, 2, 3...)
+\renewcommand{\thesection}{\arabic{section}}
+
 \makeindex
 
 %-----------------------------------------
@@ -93,6 +96,7 @@
 
 \thispagestyle{primeirapagina}
 \frenchspacing
+\SingleSpacing
 
 \textbf{Disciplina:} FACOM32701 - Ciência de Dados II
 
@@ -116,7 +120,7 @@ Este relatório descreve a implementação própria do STREAM na variante com k-
 
 \section{Dados}
 
-A base real é a Forest Covertype \cite{blackard1999}, obtida por \texttt{sklearn.datasets.fetch\_covtype}: 581.012 objetos, 54 atributos (10 numéricos e 44 binários) e 7 classes de cobertura florestal, usadas apenas na avaliação externa. A base não tem valores faltantes, linhas duplicadas nem atributos constantes, então nenhuma linha foi removida. Os objetos chegam na \textbf{ordem original do arquivo}, a mesma usada em avaliações de agrupamento em streams \cite{ackermann2012}: como os dados vêm agrupados por região, a proporção das classes muda ao longo do fluxo, o que configura um \textit{drift} natural. A impressão digital do stream (SHA-256 dos objetos e rótulos na ordem de chegada) começa com \texttt{f2b3475f6456439c}. Como controle, usamos uma base sintética (\texttt{make\_blobs}, 50 mil objetos, 5 grupos e 10 atributos), com e sem \textit{drift} na metade do fluxo.
+A base real é a Forest Covertype \cite{blackard1999}, obtida pela função \texttt{fetch\_covtype} do scikit-learn: 581.012 objetos, 54 atributos (10 numéricos e 44 binários) e 7 classes de cobertura florestal, usadas apenas na avaliação externa. A base não tem valores faltantes, linhas duplicadas nem atributos constantes, então nenhuma linha foi removida. Os objetos chegam na \textbf{ordem original do arquivo}, a mesma usada em avaliações de agrupamento em streams \cite{ackermann2012}: como os dados vêm agrupados por região, a proporção das classes muda ao longo do fluxo, o que configura um \textit{drift} natural. A impressão digital do stream (SHA-256 dos objetos e rótulos na ordem de chegada) começa com \texttt{f2b3475f6456439c}. Como controle, usamos uma base sintética (\texttt{make\_blobs}, 50 mil objetos, 5 grupos e 10 atributos), com e sem \textit{drift} na metade do fluxo.
 
 \section{Metodologia}
 
@@ -135,6 +139,7 @@ A base real é a Forest Covertype \cite{blackard1999}, obtida por \texttt{sklear
 \caption{Experimento 1 na Covertype (médias por janela, salvo a primeira coluna)}
 \label{tab:exp1}
 \footnotesize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \hline
 Modelo & Razão SSE (base) & Razão SSE (janela) & ARI & ARI vs. nosso & Grupos usados & Objetos/s \\
@@ -144,7 +149,7 @@ STREAM sem peso & 1,352 & 2,80 & 0,028 & 0,136 & 2,9 & 241 mil \\
 River STREAMKMeans & 1,372 & 5,29 & 0,002 & 0,070 & 2,0 & 38 mil \\
 k-means \textit{batch} & 1,000 & 1,00 & 0,110 & --- & --- & --- \\
 \hline
-\end{tabular}
+\end{tabular}}
 \fonte{Elaborado pelos autores.}
 \end{table}
 
@@ -152,7 +157,7 @@ k-means \textit{batch} & 1,000 & 1,00 & 0,110 & --- & --- & --- \\
 \centering
 \caption{ARI contra as classes e razão de SSE por janela (escala logarítmica)}
 \label{fig:exp1}
-\includegraphics[width=\textwidth]{figuras/04_exp1_por_janela.png}
+\includegraphics[width=0.85\textwidth]{figuras/04_exp1_por_janela.png}
 \fonte{Elaborado pelos autores.}
 \end{figure}
 
@@ -185,7 +190,7 @@ $m$ & Razão SSE (base) & Razão SSE (janela) & ARI médio & Pico de memória & 
 \centering
 \caption{Qualidade, memória e vazão em função do tamanho do bloco}
 \label{fig:exp2}
-\includegraphics[width=\textwidth]{figuras/05_exp2_bloco.png}
+\includegraphics[width=0.85\textwidth]{figuras/05_exp2_bloco.png}
 \fonte{Elaborado pelos autores.}
 \end{figure}
 
