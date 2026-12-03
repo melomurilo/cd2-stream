@@ -1,0 +1,206 @@
+\documentclass[
+	% -- opções da classe memoir --
+	12pt,				% tamanho da fonte
+	openright,			% capítulos começam em pág ímpar (insere página vazia caso preciso)
+	oneside,			% para impressão em verso e anverso. Oposto a oneside
+	a4paper,			% tamanho do papel.
+	% -- opções da classe abntex2 --
+	chapter=TITLE,		% títulos de capítulos convertidos em letras maiúsculas
+	%section=TITLE,		% títulos de seções convertidos em letras maiúsculas
+	subsection=TITLE,	% títulos de subseções convertidos em letras maiúsculas
+	%subsubsection=TITLE,% títulos de subsubseções convertidos em letras maiúsculas
+	% -- opções do pacote babel --
+	english,			% idioma adicional para hifenização
+	brazil,				% o último idioma é o principal do documento
+	]{abntex2}
+
+% ---
+% PACOTES
+% ---
+\usepackage{lmodern}			% Usa a fonte Latin Modern
+\usepackage[T1]{fontenc}		% Selecao de codigos de fonte.
+\usepackage[utf8]{inputenc}		% Codificacao do documento (conversão automática dos acentos)
+\usepackage{indentfirst}		% Indenta o primeiro parágrafo de cada seção.
+\usepackage{color}				% Controle das cores
+\usepackage{graphicx}			% Inclusão de gráficos
+\usepackage{microtype} 			% para melhorias de justificação
+\usepackage{amsmath}			% fórmulas
+
+%--------------Pacotes de citações
+\usepackage[brazilian,hyperpageref]{backref}	 % Paginas com as citações na bibl
+\usepackage[alf]{abntex2cite}	% Citações padrão ABNT
+
+\usepackage{hyperref}
+
+% ---
+% Configurações do pacote backref
+\renewcommand{\backrefpagesname}{Citado na(s) página(s):~}
+\renewcommand{\backref}{}
+\renewcommand*{\backrefalt}[4]{
+	\ifcase #1 %
+		Nenhuma citação no texto.%
+	\or
+		Citado na página #2.%
+	\else
+		Citado #1 vezes nas páginas #2.%
+	\fi}%
+% ---
+
+% alterando o aspecto da cor azul
+\definecolor{blue}{RGB}{41,5,195}
+
+% informações do PDF
+\makeatletter
+\hypersetup{
+		pdftitle={Relatório técnico: agrupamento em data streams com STREAM},
+		pdfauthor={Equipe 2 - FACOM32701},
+		pdfsubject={Ciência de Dados II},
+		pdfcreator={LaTeX with abnTeX2},
+		pdfkeywords={data streams}{agrupamento}{STREAM}{k-means},
+		colorlinks=true,
+		linkcolor=blue,
+		citecolor=blue,
+		filecolor=magenta,
+		urlcolor=blue,
+		bookmarksdepth=4
+}
+\makeatother
+
+% ---
+% Espaçamentos entre linhas e parágrafos
+% ---
+\setlength{\parindent}{1.3cm}
+\setlength{\parskip}{0.2cm}
+
+\usepackage{fancyhdr}
+
+% Configuração do cabeçalho especial para a primeira página
+\fancypagestyle{primeirapagina}{
+    \fancyhf{}
+    \renewcommand{\headrulewidth}{0pt}
+    \fancyhead[L]{\includegraphics[height=1.5cm]{Images/logo-ufu.png}}
+    \fancyhead[R]{\includegraphics[height=1.2cm]{Images/logo-facom.png}}
+    \setlength{\headsep}{1.5cm}
+}
+
+% atalhos
+\newcommand{\sse}[1]{\mathrm{SSE}_{\mathrm{#1}}}
+
+\makeindex
+
+%-----------------------------------------
+\begin{document}
+
+\thispagestyle{primeirapagina}
+\frenchspacing
+
+\textbf{Disciplina:} FACOM32701 - Ciência de Dados II
+
+\textbf{Professor:} Prof. Dr. Marcelo Zanchetta do Nascimento
+
+\textbf{Equipe 2:} Leonardo Rodrigues de Oliveira Saraiva (12321BSI284), Matheus Nascimento Leite (12321BSI290), Murilo de Melo Barbosa Santos (12321BSI245) e Vitor Costa Andrade (12321BSI255)
+
+\textbf{Tema:} Tema 2 - Data Stream Clustering (STREAM)
+
+\textbf{Repositório:} \url{https://github.com/melomurilo/cd2-stream} \quad \textbf{Vídeo:} [link do vídeo]
+
+% ------------------ Título -----------------------
+\section*{\centerline{\Large \textbf{Relatório técnico: agrupamento em data streams com STREAM}}}
+% -------------------------------------------------
+
+\section{Introdução e pergunta central}
+
+Em um \textit{data stream}, cada objeto é visto uma única vez, a memória é limitada e a distribuição dos dados muda ao longo do tempo. O k-means \textit{batch} não atende a esse cenário: ele precisa de todos os $n$ objetos na memória, com espaço $O(n \cdot d)$, e percorre a base $I$ vezes, com custo $O(n \cdot K \cdot I \cdot d)$. O STREAM \cite{guha2000,ocallaghan2002,guha2003} resolve o problema por divisão e conquista: o fluxo é dividido em blocos de $m$ objetos, cada bloco é resumido em $k$ centros com peso (o número de objetos que cada centro representa) e um agrupamento ponderado sobre esses centros fornece o resultado final.
+
+Este relatório descreve a implementação própria do STREAM na variante com k-means pedida no Tema 2, sua validação contra a biblioteca River \cite{river2021} e a comparação com o k-means \textit{batch}. A pergunta central é: \textbf{quanto de qualidade se perde, e quanto de memória e tempo se ganha, ao trocar o k-means \textit{batch} pelo STREAM? As propriedades teóricas do algoritmo se confirmam de forma empírica?}
+
+\section{Dados}
+
+A base real é a Forest Covertype \cite{blackard1999}, obtida por \texttt{sklearn.datasets.fetch\_covtype}: 581.012 objetos, 54 atributos (10 numéricos e 44 binários) e 7 classes de cobertura florestal, usadas apenas na avaliação externa. A base não tem valores faltantes, linhas duplicadas nem atributos constantes, então nenhuma linha foi removida. Os objetos chegam na \textbf{ordem original do arquivo}, a mesma usada em avaliações de agrupamento em streams \cite{ackermann2012}: como os dados vêm agrupados por região, a proporção das classes muda ao longo do fluxo, o que configura um \textit{drift} natural. A impressão digital do stream (SHA-256 dos objetos e rótulos na ordem de chegada) começa com \texttt{f2b3475f6456439c}. Como controle, usamos uma base sintética (\texttt{make\_blobs}, 50 mil objetos, 5 grupos e 10 atributos), com e sem \textit{drift} na metade do fluxo.
+
+\section{Metodologia}
+
+\textbf{Implementação.} A classe \texttt{StreamKMeans} (\texttt{src/stream\_kmeans.py}) usa apenas numpy. O método \texttt{learn\_one} guarda o objeto em um \textit{buffer} de tamanho $m$; quando ele enche, um k-means ponderado (inicialização k-means++ ponderada, 3 tentativas, mantida a de menor SSE) resume o bloco em $k$ centros com peso, e os objetos são descartados. Quando os centros guardados passam de um limite (por padrão, $m$), eles próprios são reagrupados em $k$ centros, com os pesos somados. Na fase \textit{offline}, um k-means ponderado sobre os centros guardados e o conteúdo do \textit{buffer} (peso 1) gera os centros finais, e \texttt{predict\_one} devolve o mais próximo. Uma variante que ignora os pesos (\texttt{ponderado=False}) serve de controle no Experimento 1. Todos os sorteios usam semente fixa (42).
+
+\textbf{Pré-processamento.} Cada objeto é padronizado (\textit{z-score}) com média e variância atualizadas apenas com os objetos já vistos, pelo algoritmo de Welford \cite{welford1962}. Em relação ao \texttt{StandardScaler} ajustado na base inteira, a diferença média nos atributos numéricos é de 0,84 desvio no objeto 100, volta a subir para 0,36 no objeto 100.000, quando o fluxo muda de região, e chega a zero no último objeto. Usamos a distância euclidiana porque o k-means minimiza o SSE euclidiano, para o qual a média é o centro ótimo; é essa propriedade que permite resumir um bloco por médias ponderadas. Com Manhattan, o centro ótimo seria a mediana; com cosseno, o objetivo deixaria de ser a posição.
+
+\textbf{Protocolo de avaliação.} O fluxo é avaliado em janelas de 10.000 objetos (59 janelas, ou 10 blocos de $m = 1.000$ por janela, amostra suficiente para a silhueta). Ao fim de cada janela, cada modelo é avaliado com os centros que tem naquele momento: ARI \cite{hubert1985} e pureza contra as classes; silhueta (amostra de 2.000 objetos); e razão $\sse{stream}/\sse{batch}$, em que $\sse{batch}$ vem do k-means do scikit-learn \cite{pedregosa2011} (k-means++, 3 tentativas) ajustado só na janela. Também comparamos os centros finais com o k-means na base inteira, medimos o pico de memória com \texttt{tracemalloc} e a vazão em objetos por segundo. Usamos $k = 7$ (número de classes) e $m = 1.000$ como padrão.
+
+\section{Resultados}
+
+\textbf{Experimento 1 (implementação própria × biblioteca).} O mesmo fluxo passou ao mesmo tempo pelo nosso STREAM, pela variante sem peso e pelo \texttt{STREAMKMeans} do River (\texttt{chunk\_size} = 1.000, \texttt{n\_clusters} = 7). A Tabela~\ref{tab:exp1} resume as médias por janela e a qualidade na base inteira, e a Figura~\ref{fig:exp1} mostra a evolução por janela.
+
+\begin{table}[htb]
+\centering
+\caption{Experimento 1 na Covertype (médias por janela, salvo a primeira coluna)}
+\label{tab:exp1}
+\footnotesize
+\begin{tabular}{lcccccc}
+\hline
+Modelo & Razão SSE (base) & Razão SSE (janela) & ARI & ARI vs. nosso & Grupos usados & Objetos/s \\
+\hline
+STREAM (nosso) & 1,012 & 2,64 & 0,082 & 1,000 & 4,8 & 224 mil \\
+STREAM sem peso & 1,352 & 2,80 & 0,028 & 0,136 & 2,9 & 241 mil \\
+River STREAMKMeans & 1,372 & 5,29 & 0,002 & 0,070 & 2,0 & 38 mil \\
+k-means \textit{batch} & 1,000 & 1,00 & 0,110 & --- & --- & --- \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelos autores.}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\caption{ARI contra as classes e razão de SSE por janela (escala logarítmica)}
+\label{fig:exp1}
+\includegraphics[width=\textwidth]{figuras/04_exp1_por_janela.png}
+\fonte{Elaborado pelos autores.}
+\end{figure}
+
+Na base sintética, a nossa implementação reproduz o k-means \textit{batch} (ARI 0,9999 e razão de SSE 1,005), com ou sem pesos. O River chega a ARI 0,78, usa 4 dos 5 grupos (razão 2,99), e o ARI entre as partições dele e as nossas é 0,78. A tolerância estreita de ARI entre as implementações não foi atingida. Pela leitura do código do River (versão 0.27), a diferença vem de três escolhas de projeto: cada bloco passa por um k-means incremental com esquecimento (\texttt{halflife} = 0,5), os centros dos blocos entram no modelo global sem peso e os centros iniciais são sorteados de uma gaussiana $N(0,1)$, o que deixa parte deles sem objetos. A variante sem peso da nossa implementação reproduz esse comportamento (razão 1,35 contra 1,37 do River; 2,9 grupos usados), o que indica que os pesos são um dos principais fatores da diferença.
+
+\textbf{Experimento 2 (sensibilidade ao tamanho do bloco).} A Tabela~\ref{tab:exp2} e a Figura~\ref{fig:exp2} mostram o efeito de $m$ entre 100 e 10.000.
+
+\begin{table}[htb]
+\centering
+\caption{Experimento 2 na Covertype: efeito do tamanho do bloco $m$}
+\label{tab:exp2}
+\footnotesize
+\begin{tabular}{rccccc}
+\hline
+$m$ & Razão SSE (base) & Razão SSE (janela) & ARI médio & Pico de memória & Objetos/s \\
+\hline
+100 & 0,986 & 2,88 & 0,080 & 240 KB & 86 mil \\
+250 & 0,980 & 2,53 & 0,101 & 514 KB & 149 mil \\
+500 & 1,020 & 2,50 & 0,068 & 909 KB & 196 mil \\
+1.000 & 1,012 & 2,64 & 0,082 & 1,8 MB & 226 mil \\
+2.500 & 1,025 & 3,20 & 0,090 & 5,4 MB & 234 mil \\
+5.000 & 1,062 & 3,05 & 0,088 & 6,7 MB & 239 mil \\
+10.000 & 1,053 & 3,03 & 0,084 & 12,8 MB & 189 mil \\
+\hline
+\end{tabular}
+\fonte{Elaborado pelos autores. O k-means \textit{batch} na base inteira teve pico de 753 MB.}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\caption{Qualidade, memória e vazão em função do tamanho do bloco}
+\label{fig:exp2}
+\includegraphics[width=\textwidth]{figuras/05_exp2_bloco.png}
+\fonte{Elaborado pelos autores.}
+\end{figure}
+
+\section{Discussão}
+
+\textbf{Resposta à pergunta central.} Com $m = 1.000$, o STREAM termina com SSE apenas 1,2\% acima do k-means \textit{batch} na base inteira (razão 1,012), com pico de memória de 1,8 MB contra 753 MB, cerca de 416 vezes menos. Ao final, ele guarda 59 mil números, enquanto a base tem 31,4 milhões. Uma única passada do STREAM levou 2,2 s, contra 2,4 s do k-means \textit{batch} otimizado (C, vários núcleos): a mesma ordem, como prevê a análise de complexidade, já que ambos totalizam $O(n \cdot K \cdot I \cdot d)$ operações. A vantagem de tempo do STREAM aparece quando o resultado precisa ser atualizado ao longo do fluxo, pois o \textit{batch} teria de recomeçar do zero a cada atualização.
+
+\textbf{A teoria se confirmou?} O espaço $O(m \cdot d)$ se confirmou: o pico de memória cresce de forma aproximadamente linear com $m$, sempre muito abaixo do \textit{batch}. O papel dos centros ponderados também: sem pesos, a razão sobe de 1,01 para 1,35. O efeito esperado do tamanho do bloco na qualidade (razão tendendo a 1 com $m$ maior) não apareceu de forma monotônica: todos os blocos ficaram entre 0,98 e 1,06. Razões abaixo de 1 são possíveis porque o k-means \textit{batch} também para num mínimo local. A vazão é máxima entre $m = 1.000$ e $5.000$: blocos pequenos pagam o custo fixo de muitas chamadas ao k-means, e blocos grandes, k-means mais longos.
+
+\textbf{Métricas e janela.} A razão por janela (2,64) é bem maior que a razão na base inteira (1,01) porque compara o modelo global do STREAM com um k-means ajustado só àquela janela, que, na ordem original, cobre uma região homogênea. Para a pergunta central, a comparação na base inteira é a adequada. Na base sintética com \textit{drift}, a razão salta de 1,00 para 4,55 logo após a mudança e cai devagar até 1,73: por adotar o modelo \textit{landmark} \cite{silva2013}, o STREAM nunca esquece o passado. O padrão $m = 1.000$ foi escolhido por estar perto do pico de vazão, com 1,8 MB de memória e cerca de 1\% de perda de SSE.
+
+\section{Conclusões e limitações}
+
+O STREAM implementado responde à pergunta central de forma clara na Covertype: troca cerca de 1\% de qualidade, medida pelo SSE, por uma redução de duas ordens de grandeza na memória, com tempo da mesma ordem para uma única passada. As limitações observadas são: o ARI contra as classes é baixo para todos os métodos, inclusive o \textit{batch} (0,11), porque as classes da Covertype não formam grupos compactos no espaço dos atributos; o modelo \textit{landmark} reage mal a \textit{drift}; $k$ precisa ser fixado antes; as decisões de cada bloco ficam congeladas e cada nível de resumo acumula erro; a implementação do River tem um projeto diferente do STREAM clássico, o que limita a validação por concordância de ARI; e os tempos dependem da máquina e da linguagem. O artigo original usa k-median com LOCALSEARCH \cite{guha2000}; a variante com k-means é a do roteiro e da biblioteca River.
+
+\bibliography{ref}
+
+\end{document}
