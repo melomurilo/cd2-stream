@@ -48,7 +48,7 @@ SHA-256 dos objetos e rótulos na ordem de chegada (`Stream.impressao_digital` e
 
 ## Vídeo
 
-_link do YouTube ou Google Drive_
+Apresentação da parte teórica (Google Drive): https://drive.google.com/file/d/1TcxK5aMIe2-f_pPY2YQv8theAW6I9JK8/view?usp=sharing
 
 ## Como reproduzir
 
